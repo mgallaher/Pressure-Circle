@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Pressure Circle Activity</title>
+  
+  <!-- CSS Styles directly embedded -->
+  <style>
+    :root {
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      --color-text-primary: #1a1a1a;
+      --color-text-secondary: #4a4a4a;
+      --color-text-tertiary: #717171;
+      --color-background-primary: #ffffff;
+      --color-background-secondary: #f7f7f8;
+      --color-border-secondary: #e5e5e7;
+      --color-border-tertiary: #d1d1d6;
+      --border-radius-md: 8px;
+      --border-radius-lg: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background-color: #f0f0f3; display: flex; justify-content: center; align-items: start; min-height: 100vh; }
+    
+    #app { font-family: var(--font-sans); padding: 1.5rem 1rem; max-width: 680px; width: 100%; background: #ffffff; margin: 2rem 1rem; border-radius: var(--border-radius-lg); box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    .slide { display: none; animation: fadeIn 0.4s ease; }
+    .slide.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+    .scene-header { font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-tertiary); margin-bottom: 1rem; }
+    .scene-card { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+    .scene-card .scenario-title { font-size: 17px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 0.5rem; }
+    .scene-card .scenario-body { font-size: 15px; color: var(--color-text-secondary); line-height: 1.6; }
+
+    .characters { display: flex; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap; }
+    .character { display: flex; align-items: center; gap: 8px; background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 8px 12px; font-size: 13px; }
+    .avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; flex-shrink: 0; }
+    .av-you { background: #EEEDFE; color: #3C3489; }
+    .av-peer { background: #FAECE7; color: #993C1D; }
+    .av-friend { background: #E1F5EE; color: #0F6E56; }
+    .char-name { font-weight: 500; color: var(--color-text-primary); }
+    .char-role { color: var(--color-text-secondary); }
+
+    .dialogue-bubble { border-left: 3px solid; padding: 0.75rem 1rem; border-radius: 0 var(--border-radius-md) var(--border-radius-md) 0; margin-bottom: 0.75rem; }
+    .bubble-peer { border-color: #D85A30; background: #FAECE7; }
+    .bubble-peer .who { font-size: 12px; font-weight: 500; color: #993C1D; margin-bottom: 4px; }
+    .bubble-peer .words { font-size: 14px; color: #4A1B0C; line-height: 1.5; }
+    .bubble-friend { border-color: #1D9E75; background: #E1F5EE; }
+    .bubble-friend .who { font-size: 12px; font-weight: 500; color: #0F6E56; margin-bottom: 4px; }
+    .bubble-friend .words { font-size: 14px; color: #04342C; line-height: 1.5; }
+    .bubble-you { border-color: #7F77DD; background: #EEEDFE; }
+    .bubble-you .who { font-size: 12px; font-weight: 500; color: #534AB7; margin-bottom: 4px; }
+    .bubble-you .words { font-size: 14px; color: #26215C; line-height: 1.5; }
+    .bubble-narrator { border-color: var(--color-border-secondary); background: var(--color-background-secondary); }
+    .bubble-narrator .who { font-size: 12px; font-weight: 500; color: var(--color-text-secondary); margin-bottom: 4px; }
+    .bubble-narrator .words { font-size: 14px; color: var(--color-text-primary); line-height: 1.5; font-style: italic; }
+
+    .choices-label { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); margin-bottom: 0.75rem; margin-top: 1.25rem; }
+    .choice-btn { display: block; width: 100%; text-align: left; background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 0.85rem 1rem; margin-bottom: 0.6rem; cursor: pointer; font-size: 14px; color: var(--color-text-primary); line-height: 1.5; transition: border-color 0.15s, background 0.15s; }
+    .choice-btn:hover { border-color: #7F77DD; background: #EEEDFE; }
+    .choice-btn .choice-letter { display: inline-block; width: 22px; height: 22px; border-radius: 50%; background: var(--color-background-secondary); text-align: center; line-height: 22px; font-size: 12px; font-weight: 500; margin-right: 10px; color: var(--color-text-secondary); }
+    .choice-btn:hover .choice-letter { background: #EEEDFE; color: #534AB7; }
+
+    .outcome-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: var(--border-radius-md); font-size: 13px; font-weight: 500; margin-bottom: 1rem; }
+    .badge-good { background: #E1F5EE; color: #085041; }
+    .badge-risky { background: #FAEEDA; color: #633806; }
+    .badge-tough { background: #FAECE7; color: #4A1B0C; }
+
+    .reflection-box { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 1rem; margin: 1rem 0; }
+    .reflection-box .ref-title { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); margin-bottom: 0.5rem; }
+    .reflection-box .ref-q { font-size: 14px; color: var(--color-text-primary); line-height: 1.6; }
+
+    .nav-row { display: flex; gap: 10px; margin-top: 1.25rem; flex-wrap: wrap; }
+    .btn-next { background: var(--color-background-primary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 0.6rem 1.25rem; cursor: pointer; font-size: 14px; color: var(--color-text-primary); }
+    .btn-next:hover { background: var(--color-background-secondary); }
+    .btn-restart { background: #EEEDFE; border: 0.5px solid #AFA9EC; border-radius: var(--border-radius-md); padding: 0.6rem 1.25rem; cursor: pointer; font-size: 14px; color: #3C3489; }
+    .btn-restart:hover { background: #CECBF6; }
+    .btn-reflect { background: #E1F5EE; border: 0.5px solid #5DCAA5; border-radius: var(--border-radius-md); padding: 0.6rem 1.25rem; cursor: pointer; font-size: 14px; color: #085041; text-decoration: none; display: inline-block; }
+    .btn-reflect:hover { background: #9FE1CB; }
+
+    .progress-dots { display: flex; gap: 6px; margin-bottom: 1.5rem; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-border-tertiary); transition: background 0.2s; }
+    .dot.done { background: #7F77DD; }
+    .dot.active { background: #534AB7; }
+
+    .final-score { text-align: center; padding: 1.5rem 0; }
+    .score-circle { width: 80px; height: 80px; border-radius: 50%; background: #EEEDFE; border: 2px solid #7F77DD; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; }
+    .score-num { font-size: 26px; font-weight: 500; color: #3C3489; }
+    .score-label { font-size: 15px; color: var(--color-text-secondary); margin-bottom: 0.5rem; }
+    .score-msg { font-size: 14px; color: var(--color-text-primary); line-height: 1.6; }
+  </style>
+</head>
+<body>
+
+<div id="app">
+  <h2 class="sr-only">The Pressure Circle: a choose-your-own-adventure drug awareness activity</h2>
+
+  <!-- SLIDE 0: Intro -->
+  <div class="slide active" id="s0">
+    <div class="scene-header">The Pressure Circle — Interpersonal Activity</div>
+    <div class="scene-card">
+      <div class="scenario-title">Welcome to the Pressure Circle</div>
+      <div class="scenario-body">
+        This is a choose-your-own-adventure activity. You'll navigate real peer-pressure situations, respond the way YOU would, and see how your choices affect the outcome.<br><br>
+        You'll be making decisions for yourself — and helping your friends make good ones too. Watch how your responses change the story.
+      </div>
+    </div>
+    <div class="characters">
+      <div class="character"><div class="avatar av-you">YOU</div><div><div class="char-name">You</div><div class="char-role">The decision-maker</div></div></div>
+      <div class="character"><div class="avatar av-peer">J</div><div><div class="char-name">Jordan</div><div class="char-role">The one offering</div></div></div>
+      <div class="character"><div class="avatar av-friend">A</div><div><div class="char-name">Avery</div><div class="char-role">Your best friend</div></div></div>
+    </div>
+    <div class="nav-row">
+      <button class="btn-next" onclick="goTo('s1')">Start the story</button>
+    </div>
+  </div>
+
+  <!-- SLIDE 1: Scenario setup -->
+  <div class="slide" id="s1">
+    <div class="progress-dots" id="dots1"></div>
+    <div class="scene-header">Scene 1 of 3 — The Party</div>
+    <div class="scene-card">
+      <div class="scenario-title">Friday night. Someone's house. Music is loud.</div>
+      <div class="scenario-body">You're at a party with your friend Avery. You don't know everyone here. In the kitchen, Jordan — someone you kind of know from school — holds out a small pill.</div>
+    </div>
+    <div class="dialogue-bubble bubble-peer">
+      <div class="who">Jordan</div>
+      <div class="words">"Everyone's taking one. It just makes you feel really relaxed and social. You don't want to be the only one standing around looking boring, do you?"</div>
+    </div>
+    <div class="dialogue-bubble bubble-friend">
+      <div class="who">Avery (your best friend, quietly, beside you)</div>
+      <div class="words">"I don't know what that even is… What are you going to do?"</div>
+    </div>
+    <div class="choices-label">What do you say to Jordan?</div>
+    <button class="choice-btn" onclick="choose('s1','A')"><span class="choice-letter">A</span>"No thanks, I'm good." — Keep it short and firm.</button>
+    <button class="choice-btn" onclick="choose('s1','B')"><span class="choice-letter">B</span>"What even is that? Do you know what's in it?"</button>
+    <button class="choice-btn" onclick="choose('s1','C')"><span class="choice-letter">C</span>You hesitate and look around to see what others are doing.</button>
+  </div>
+
+  <!-- SLIDE 1A: Outcome A -->
+  <div class="slide" id="s1A">
+    <div class="progress-dots" id="dots1A"></div>
+    <div class="scene-header">Scene 1 — Your Response</div>
+    <div class="outcome-badge badge-good">Strong boundary set</div>
+    <div class="dialogue-bubble bubble-you">
+      <div class="who">You</div>
+      <div class="words">"No thanks, I'm good."</div>
+    </div>
+    <div class="dialogue-bubble bubble-peer">
+      <div class="who">Jordan</div>
+      <div class="words">"Seriously? Come on, don't be like that."</div>
+    </div>
+    <div class="dialogue-bubble bubble-friend">
+      <div class="who">Avery</div>
+      <div class="words">"Same. We're good." <em>(steps beside you)</em></div>
+    </div>
+    <div class="dialogue-bubble bubble-narrator">
+      <div class="who">What happens</div>
+      <div class="words">Jordan moves on. Avery looks relieved. A short sentence changed the whole moment — and Avery followed your lead.</div>
+    </div>
+    <div class="reflection-box">
+      <div class="ref-title">Reflect with your group</div>
+      <div class="ref-q">Why does a short, confident "no" often work better than a long explanation? What made Avery's support matter?</div>
+    </div>
+    <div class="nav-row">
+      <button class="btn-next" onclick="goTo('s2')">Continue to Scene 2</button>
+    </div>
+  </div>
+
+  <!-- SLIDE 1B: Outcome B -->
+  <div class="slide" id="s1B">
+    <div class="progress-dots" id="dots1B"></div>
+    <div class="scene-header">Scene 1 — Your Response</div>
+    <div class="outcome-badge badge-good">Asking questions — smart move</div>
+    <div class="dialogue-bubble bubble-you">
+      <div class="who">You</div>
+      <div class="words">"What even is that? Do you know what's in it?"</div>
+    </div>
+    <div class="dialogue-bubble bubble-peer">
+      <div class="who">Jordan</div>
+      <div class="words">"I mean… someone gave them to me. It's fine, everyone's fine."</div>
+    </div>
+    <div class="dialogue-bubble bubble-friend">
+      <div class="who">Avery</div>
+      <div class="words">"If you don't even know what's in it, that's a no from me."</div>
+    </div>
+    <div class="dialogue-bubble bubble-narrator">
+      <div class="who">What happens</div>
+      <div class="words">Jordan can't answer your question. That tells you everything. Asking questions buys time and reveals the truth — Jordan didn't even know what they were offering.</div>
+    </div>
+    <div class="reflection-box">
+      <div class="ref-title">Reflect with your group</div>
+      <div class="ref-q">How did asking a simple question shift the power in this situation? What does it mean when someone can't tell you what's in a substance they're offering?</div>
+    </div>
+    <div class="nav-row">
+      <button class="btn-next" onclick="goTo('s2')">Continue to Scene 2</button>
+    </div>
+  </div>
+
+  <!-- SLIDE 1C: Outcome C -->
+  <div class="slide" id="s1C">
+    <div class="progress-dots" id="dots1C"></div>
+    <div class="scene-header">Scene 1 — Your Response</div>
+    <div class="outcome-badge badge-risky">Hesitation — risky ground</div>
+    <div class="dialogue-bubble bubble-narrator">
+      <div class="who">What happens</div>
+      <div class="words">You look around. A couple people have taken them. A couple haven't. You can't tell if it's really "everyone."</div>
+    </div>
+    <div class="dialogue-bubble bubble-peer">
+      <div class="who">Jordan</div>
+      <div class="words">"See? Everyone's doing it. Come on."</div>
+    </div>
+    <div class="dialogue-bubble bubble-friend">
+      <div class="who">Avery (grabbing your arm)</div>
+      <div class="words">"Hey — let's go get some water. Now."</div>
+    </div>
+    <div class="dialogue-bubble bubble-narrator">
+      <div class="who">What happens</div>
+      <div class="words">Avery pulls you away. You realize the hesitation almost worked against you — Jordan used your pause as an opening.</div>
+    </div>
+    <div class="reflection-box">
+      <div class="ref-title">Reflect with your group</div>
+      <div class="ref-q">Why is hesitation dangerous in pressure situations? What could you say the next time your hesitation is mistaken for interest?</div>
+    </div>
+    <div class="nav-row">
+      <button class="btn-next" onclick="goTo('s2')">Continue to Scene 2</button>
+    </div>
+  </div>
+
+  <!-- SLIDE 2: Scene 2 -->
+  <div class="slide" id="s2">
+    <div class="progress-dots" id="dots2"></div>
+    <div class="scene-header">Scene 2 of 3 — Now the Tables Turn</div>
+    <div class="scene-card">
+      <div class="scenario-title">Later that night. You find Avery alone.</div>
+      <div class="scenario-body">Avery looks anxious. They whisper that Jordan offered them something again — alone this time, without you there. Avery says, "I almost took it. I didn't know what to say."</div>
+    </div>
+    <div class="dialogue-bubble bubble-friend">
+      <div class="who">Avery</div>
+      <div class="words">"I just froze. I didn't want to seem uncool. What should I have said? What do I do if it happens again?"</div>
+    </div>
+    <div class="choices-label">What do you say to help Avery?</div>
+    <button class="choice-btn" onclick="choose('s2','A')"><span class="choice-letter">A</span>"Just say you have to drive later — give them an excuse to use."</button>
+    <button class="choice-btn" onclick="choose('s2','B')"><span class="choice-letter">B</span>"You don't need a reason. 'No' is a complete sentence."</button>
+    <button class="choice-btn" onclick="choose('s2','C')"><span class="choice-letter">C</span>"Let's come up with something to say together — so you're ready next time."</button>
+  </div>
+
+  <!-- SLIDE 2A -->
+  <div class="slide" id="s2A">
+    <div class="progress-dots" id="dots2A"></div>
+    <div class="scene-header">Scene 2 — Your Response</div>
+    <div class="outcome-badge badge-risky">Helps short-term, but has limits</div>
+    <div class="dialogue-bubble bubble-you"><div class="who">You</div><div class="words">"Just say you have to drive later — give them an excuse."</div></div>
+    <div class="dialogue-bubble bubble-friend"><div class="who">Avery</div><div class="words">"Oh… okay. That could work."</div></div>
+    <div class="dialogue-bubble bubble-narrator"><div class="who">What happens</div><div class="words">Avery uses the excuse and it works tonight. But excuses run out — what happens next time when the excuse doesn't work? This is a bandage, not a strategy.</div></div>
+    <div class="reflection-box">
+      <div class="ref-title">Reflect with your group</div>
+      <div class="ref-q">Excuses can help in a pinch — but why might they be unreliable long-term? What's stronger than an excuse?</div>
+    </div>
+    <div class="nav-row"><button class="btn-next" onclick="goTo('s3')">Final Scene</button></div>
+  </div>
+
+  <!-- SLIDE 2B -->
+  <div class="slide" id="s2B">
+    <div class="progress-dots" id="dots2B"></div>
+    <div class="scene-header">Scene 2 — Your Response</div>
+    <div class="outcome-badge badge-good">Empowering — strong foundation</div>
+    <div class="dialogue-bubble bubble-you"><div class="who">You</div><div class="words">"You don't need a reason. 'No' is a complete sentence."</div></div>
+    <div class="dialogue-bubble bubble-friend"><div class="who">Avery</div><div class="words">"I never thought of it like that. I always feel like I have to explain myself."</div></div>
+    <div class="dialogue-bubble bubble-narrator"><div class="who">What happens</div><div class="words">Something shifts in Avery. The idea that no explanation is owed — that's new. It feels like real freedom.</div></div>
+    <div class="reflection-box">
+      <div class="ref-title">Reflect with your group</div>
+      <div class="ref-q">Why do we feel pressure to explain our "no"? Where does that feeling come from — and how do we challenge it?</div>
+    </div>
+    <div class="nav-row"><button class="btn-next" onclick="goTo('s3')">Final Scene</button></div>
+  </div>
+
+  <!-- SLIDE 2C -->
+  <div class="slide" id="s2C">
+    <div class="progress-dots" id="dots2C"></div>
+    <div class="scene-header">Scene 2 — Your Response</div>
+    <div class="outcome-badge badge-good">Collaborative — best outcome</div>
+    <div class="dialogue-bubble bubble-you"><div class="who">You</div><div class="words">"Let's come up with something together — so you're ready next time."</div></div>
+    <div class="dialogue-bubble bubble-friend"><div class="who">Avery</div><div class="words">"Yes. Okay. Like what?"</div></div>
+    <div class="dialogue-bubble bubble-you"><div class="who">You</div><div class="words">"What if you said: 'I'm good, not my thing' — and walked away without waiting for a response?"</div></div>
+    <div class="dialogue-bubble bubble-friend"><div class="who">Avery</div><div class="words">"I can do that. I'm practicing it right now actually."</div></div>
+    <div class="dialogue-bubble bubble-narrator"><div class="who">What happens</div><div class="words">You just role-played it together. That's exactly what the Pressure Circle is about — building real skills with real people who care about each other.</div></div>
+    <div class="reflection-box">
+      <div class="ref-title">Reflect with your group</div>
+      <div class="ref-q">How does practicing a response out loud make it easier to actually use? Why is it easier to do this with a friend than alone?</div>
+    </div>
+    <div class="nav-row"><button class="btn-next" onclick="goTo('s3')">Final Scene</button></div>
+  </div>
+
+  <!-- SLIDE 3: Scene 3 -->
+  <div class="slide" id="s3">
+    <div class="progress-dots" id="dots3"></div>
+    <div class="scene-header">Scene 3 of 3 — The Hardest One</div>
+    <div class="scene-card">
+      <div class="scenario-title">A week later. Different setting. Different person.</div>
+      <div class="scenario-body">You're at a friend's house after a game. A new person — someone you actually like and respect — offers you something and says quietly, "It helps with stress. You seem stressed lately. I'm just trying to help."</div>
+    </div>
+    <div class="dialogue-bubble bubble-peer"><div class="who">New person</div><div class="words">"No pressure. I just thought… you've seemed down. This would actually help."</div></div>
+    <div class="dialogue-bubble bubble-narrator"><div class="who">Narrator</div><div class="words">This one feels different. It's not cool pressure — it feels like care. But the offer is still a drug, and you still don't know what it is.</div></div>
+    <div class="choices-label">This is the hardest kind of pressure. What do you do?</div>
+    <button class="choice-btn" onclick="choose('s3','A')"><span class="choice-letter">A</span>Take it — they clearly care about you and it's coming from a good place.</button>
+    <button class="choice-btn" onclick="choose('s3','B')"><span class="choice-letter">B</span>"I appreciate that you care — but I'm going to pass."</button>
+    <button class="choice-btn" onclick="choose('s3','C')"><span class="choice-letter">C</span>"Thanks for noticing I've been stressed. Can we actually talk about it instead?"</button>
+  </div>
+
+  <!-- SLIDE 3A -->
+  <div class="slide" id="s3A">
+    <div class="progress-dots" id="dots3A"></div>
+    <div class="scene-header">Scene 3 — Your Response</div>
+    <div class="outcome-badge badge-tough">Good intentions don't equal safety</div>
+    <div class="dialogue-bubble bubble-narrator"><div class="who">What happens</div><div class="words">You take it because it felt caring. But the drug has unpredictable effects on your body. Good intentions don't change what a substance does. The most dangerous pressure often doesn't feel like pressure.</div></div>
+    <div class="reflection-box">
+      <div class="ref-title">Reflect with your group</div>
+      <div class="ref-q">Why is "caring pressure" the hardest kind to resist? How do you separate someone's good intentions from whether their offer is actually safe?</div>
+    </div>
+    <div class="nav-row">
+      <button class="btn-next" onclick="goTo('final')">See your results</button>
+    </div>
+  </div>
+
+  <!-- SLIDE 3B -->
+  <div class="slide" id="s3B">
+    <div class="progress-dots" id="dots3B"></div>
+    <div class="scene-header">Scene 3 — Your Response</div>
+    <div class="outcome-badge badge-good">Warm AND firm — the hardest skill</div>
+    <div class="dialogue-bubble bubble-you"><div class="who">You</div><div class="words">"I appreciate that you care — but I'm going to pass."</div></div>
+    <div class="dialogue-bubble bubble-peer"><div class="who">New person</div><div class="words">"Of course. I get it. I just wanted you to know I noticed."</div></div>
+    <div class="dialogue-bubble bubble-narrator"><div class="who">What happens</div><div class="words">The friendship stays intact. You were kind and firm at the same time. That combination is one of the most powerful tools in the pressure circle.</div></div>
+    <div class="reflection-box">
+      <div class="ref-title">Reflect with your group</div>
+      <div class="ref-q">How did acknowledging their care change the dynamic? Practice saying this out loud with your group right now.</div>
+    </div>
+    <div class="nav-row">
+      <button class="btn-next" onclick="goTo('final')">See your results</button>
+    </div>
+  </div>
+
+  <!-- SLIDE 3C -->
+  <div class="slide" id="s3C">
+    <div class="progress-dots" id="dots3C"></div>
+    <div class="scene-header">Scene 3 — Your Response</div>
+    <div class="outcome-badge badge-good">Best response — redirected with connection</div>
+    <div class="dialogue-bubble bubble-you"><div class="who">You</div><div class="words">"Thanks for noticing I've been stressed. Can we actually talk about it instead?"</div></div>
+    <div class="dialogue-bubble bubble-peer"><div class="who">New person</div><div class="words">"…Yeah. Actually yeah, I'd like that."</div></div>
+    <div class="dialogue-bubble bubble-narrator"><div class="who">What happens</div><div class="words">You turned a drug offer into a real conversation. You didn't reject the person — you redirected toward something actually helpful. This is interpersonal intelligence at its best.</div></div>
+    <div class="reflection-box">
+      <div class="ref-title">Reflect with your group</div>
+      <div class="ref-q">How did you meet the real need (being seen and heard) without accepting the offer? When else could this kind of redirect work?</div>
+    </div>
+    <div class="nav-row">
+      <button class="btn-next" onclick="goTo('final')">See your results</button>
+    </div>
+  </div>
+
+  <!-- FINAL -->
+  <div class="slide" id="final">
+    <div class="scene-header">Activity Complete</div>
+    <div class="final-score">
+      <div class="score-circle"><div class="score-num" id="score-num">3</div></div>
+      <div class="score-label" id="score-label">Scenes completed</div>
+      <div class="score-msg" id="score-msg"></div>
+    </div>
+    <div class="scene-card" style="margin-top:1rem;">
+      <div class="scenario-title">Group debrief — talk it out</div>
+      <div class="scenario-body" style="margin-top:0.5rem;">
+        <strong style="font-weight:500;">1.</strong> Which scene felt most real to you?<br><br>
+        <strong style="font-weight:500;">2.</strong> What's one thing you'd say to a friend in a real situation like this?<br><br>
+        <strong style="font-weight:500;">3.</strong> What was the hardest choice — and why?
+      </div>
+    </div>
+    <div class="nav-row">
+      <button class="btn-restart" onclick="restart()">Play again with different choices</button>
+    </div>
+  </div>
+</div>
+
+<!-- JavaScript Engine Logic -->
+<script>
+const scores = {s1:0,s2:0,s3:0};
+
+function goTo(id){
+  document.querySelectorAll('.slide').forEach(s=>s.classList.remove('active'));
+  const el = document.getElementById(id);
+  if(el){ el.classList.add('active'); updateDots(id); }
+}
+
+function choose(scene, letter){
+  if(scene==='s1'){ scores.s1 = letter==='C'?0:1; goTo('s1'+letter); }
+  else if(scene==='s2'){ scores.s2 = letter==='A'?0:1; goTo('s2'+letter); }
+  else if(scene==='s3'){ scores.s3 = letter==='A'?0:1; updateFinal(); goTo('s3'+letter); }
+}
+
+function updateFinal(){
+  const total = scores.s1+scores.s2+scores.s3;
+  const msgs = {
+    0:"Every choice is a chance to learn. The most important thing is knowing what you'd do differently — and you do now.",
+    1:"You made some strong moves. The situations that tripped you up are the hardest ones — that's what practice is for.",
+    2:"Strong work. You navigated most of the pressure well. Those reflection moments are where the real growth happens.",
+    3:"Outstanding. You showed warmth, firmness, and real care for the people around you. That's what the Pressure Circle is all about."
+  };
+  document.getElementById('score-num').textContent = total;
+  document.getElementById('score-label').textContent = total + ' of 3 strong choices';
+  document.getElementById('score-msg').textContent = msgs[total];
+}
+
+function updateDots(id){
+  ['dots1','dots1A','dots1B','dots1C','dots2','dots2A','dots2B','dots2C','dots3','dots3A','dots3B','dots3C'].forEach(d=>{
+    const el=document.getElementById(d);
+    if(!el)return;
+    let scene=1;
+    if(d.startsWith('dots2'))scene=2;
+    if(d.startsWith('dots3'))scene=3;
+    el.innerHTML='';
+    for(let i=1;i<=3;i++){
+      const dot=document.createElement('div');
+      dot.className='dot'+(i<scene?' done':i===scene?' active':'');
+      el.appendChild(dot);
+    }
+  });
+}
+
+function restart(){
+  scores.s1=0;scores.s2=0;scores.s3=0;
+  goTo('s0');
+}
+</script>
+
+</body>
+</html>
